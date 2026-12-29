@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customise template · Noksha</title>
+  <meta name="description" content="Edit your design template and download it as PNG or print-ready PDF.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234f46e5'/%3E%3Cpath d='M32 13 51 32 32 51 13 32Z' fill='%23f0a13a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="editor-page">
+  <header class="editor-top">
+    <a class="back" href="/" aria-label="Back to all templates"><span aria-hidden="true" style="font-size:20px;line-height:1">‹</span> Templates</a>
+    <div class="editor-title">
+      <strong id="tpl-name">Loading…</strong>
+      <span id="tpl-meta"></span>
+    </div>
+    <div class="editor-actions">
+      <button class="btn btn-ghost btn-sm" id="reset-btn" type="button" disabled>Reset</button>
+      <button class="btn btn-accent btn-sm" id="png-btn" type="button" disabled>Download PNG</button>
+      <button class="btn btn-primary btn-sm" id="pdf-btn" type="button" disabled>Download PDF</button>
+    </div>
+  </header>
+
+  <div class="editor-body">
+    <div class="stage" id="stage">
+      <div class="canvas-wrap" id="canvas-wrap" hidden></div>
+      <div class="editor-error" id="editor-error" hidden></div>
+      <div class="stage-hint" id="stage-hint">Tip: tap an element to edit it. Drag to move it. Use the round handle to resize.</div>
+    </div>
+    <aside class="panel" id="panel" aria-label="Design controls">
+      <p class="panel-note">Loading the editor…</p>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="busy" id="busy" hidden>
+    <div class="busy-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <strong id="busy-title">Making your file…</strong>
+      <span id="busy-text">This can take a few seconds.</span>
+    </div>
+  </div>
+
+  <script src="/js/render.js"></script>
+  <script src="/vendor/jspdf.umd.min.js"></script>
+  <script src="/js/export.js"></script>
+  <script src="/js/editor.js"></script>
+</body>
+</html>

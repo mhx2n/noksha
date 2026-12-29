@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <base href="__ADMIN_BASE__">
+  <title>Noksha Admin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231a2233'/%3E%3Cpath d='M32 13 51 32 32 51 13 32Z' fill='%23f0a13a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="./assets/admin.css">
+</head>
+<body class="admin-page">
+  <div id="boot" class="boot">Checking your session…</div>
+
+  <!-- Login -->
+  <section id="login-view" class="login-view" hidden>
+    <form id="login-form" class="login-card" autocomplete="off" novalidate>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <span class="brand-text">Noksha <small>admin panel</small></span>
+      </div>
+      <h1>Admin login</h1>
+      <p class="login-note">Enter the admin password to manage templates.</p>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Admin password" required>
+      </div>
+      <p class="login-error" id="login-error" role="alert" hidden></p>
+      <button class="btn btn-primary" type="submit" id="login-submit">Log in</button>
+    </form>
+  </section>
+
+  <!-- Admin app -->
+  <section id="app-view" hidden>
+    <header class="admin-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <span class="brand-text">Noksha <small>admin panel</small></span>
+      </div>
+      <div class="admin-top-actions">
+        <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Open the site</a>
+        <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Log out</button>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <aside class="admin-side" aria-label="Template list">
+        <div class="side-head">
+          <h2>Templates</h2>
+          <button class="btn btn-primary btn-sm" id="new-btn" type="button">New template</button>
+        </div>
+        <p class="mini-note">Pick a template to edit it. Press Save to make your changes live on the site.</p>
+        <div id="tpl-list" class="tpl-list"></div>
+      </aside>
+
+      <main class="admin-main" id="admin-main">
+        <div class="admin-empty" id="admin-empty">
+          <div class="brand-mark" aria-hidden="true" style="margin:0 auto 12px">◆</div>
+          <h2>Choose a template</h2>
+          <p class="mini-note">Pick a template on the left to edit it, or press <strong>New template</strong> to add a new design to the gallery.</p>
+        </div>
+
+        <div class="admin-grid" id="admin-grid" hidden>
+          <div class="admin-preview-col">
+            <div class="preview-card">
+              <div class="preview-stage" id="preview-stage"></div>
+              <div class="preview-meta" id="preview-meta"></div>
+            </div>
+            <p class="mini-note preview-note">Live preview. Users can change text, colours, photos and element positions on their side.</p>
+          </div>
+          <div class="admin-form-col">
+            <div class="save-bar" id="save-bar">
+              <div class="save-state">
+                <strong id="editing-title">Editing</strong>
+                <span id="dirty-state">All changes saved</span>
+              </div>
+              <div class="save-actions">
+                <button class="btn btn-ghost btn-sm" id="discard-btn" type="button" disabled>Discard changes</button>
+                <button class="btn btn-primary btn-sm" id="save-btn" type="button" disabled>Save template</button>
+              </div>
+            </div>
+            <div id="admin-form"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/render.js"></script>
+  <script src="./assets/admin.js"></script>
+</body>
+</html>
