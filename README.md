@@ -2,7 +2,7 @@
 
 **Pick a template. Make it yours. Download it ready to print.**
 
-Noksha is a small website for students in Bangladesh. Anyone can open a ready-made design template (assignment cover, banner, photo card, X banner, reception backdrop, event poster), change the text, colours, font and photos, see the result live, and download it as **PNG** or **PDF at print size**.
+Noksha is a small website for students in Bangladesh. Anyone can open a ready-made design template (assignment cover, banner, photo card, X banner, reception backdrop, event poster, story/status), change the text, colours, font and photos, see the result live, and download it as **PNG** or **PDF at print size**. The starter set includes green freshers' reception, farewell and circuit-poster designs for university events.
 
 There is also a hidden **admin panel** to add, edit and delete templates. Changes show up on the site at once and are saved on the server.
 
@@ -110,7 +110,7 @@ data/
 ```
 
 - Everything in `data/` is plain files. **Back up this folder** to keep your templates.
-- On first start, `data/templates.json` is created from `seed/templates.json` (the 6 starter templates).
+- On first start, `data/templates.json` is created from `seed/templates.json` (the 11 starter templates).
 - To go back to the starter templates, stop the server, delete `data/templates.json` (and `data/uploads/` if you want), and start the server again.
 - On **Cloudflare Pages**, this `data/` folder is not used. Templates are kept in the KV namespace under `templates.json`, and uploads under `uploads/...`.
 - User edits in the editor are **not** sent to the server. A user's uploaded photo stays in their browser and goes straight into their download.
@@ -122,7 +122,7 @@ data/
 - **PNG:** made at up to 6000 px on the long side (for example, A4 comes out at 4242 × 6000 px). Good for sharing and for printing.
 - **PDF:** the page is the exact print size in millimetres (A4 = 210 × 297 mm, X banner = 800 × 2000 mm, and so on). Small items like the photo card get about 340 dpi, A4 and posters about 200 dpi, and very large banners use a 4096 px long side (normal for banners that are read from a distance).
 - Fonts and images are inlined before drawing, so **Bangla text is never turned into boxes** in the downloads.
-- The fonts are included in `public/fonts/`: **Noto Sans Bengali**, **Noto Serif Bengali** and **Poppins** (all SIL Open Font License). `tools/fetch-fonts.mjs` can download them again if needed.
+- The fonts are included in `public/fonts/`: **Noto Sans Bengali**, **Noto Serif Bengali**, **Poppins** and **Anton** for big poster headlines (all SIL Open Font License). `tools/fetch-fonts.mjs` can download them again if needed.
 
 ---
 

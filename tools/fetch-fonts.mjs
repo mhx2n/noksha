@@ -52,5 +52,13 @@ for (const [file, weight] of [['Poppins-Regular.ttf', 400], ['Poppins-SemiBold.t
   console.log('saved', file);
 }
 
+// Anton has one static display face (Latin only; Bangla falls back to Noto Sans Bengali).
+const antonUrl = 'https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf';
+const antonRes = await fetch(antonUrl);
+if (!antonRes.ok) throw new Error(`Failed Anton-Regular.ttf: ${antonRes.status}`);
+fs.writeFileSync(path.join(outDir, 'Anton-Regular.ttf'), Buffer.from(await antonRes.arrayBuffer()));
+cssOut += "\n@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('./Anton-Regular.ttf') format('truetype'); }\n";
+console.log('saved Anton-Regular.ttf');
+
 fs.writeFileSync(path.join(outDir, 'fonts.css'), cssOut);
 console.log('fonts.css written');

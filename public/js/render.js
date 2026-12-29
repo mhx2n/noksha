@@ -12,6 +12,7 @@
     poppins: { label: 'Poppins (clean English)', stack: "'Poppins', 'Noto Sans Bengali', sans-serif" },
     bengali: { label: 'Noto Sans Bengali (Bangla + English)', stack: "'Noto Sans Bengali', 'Poppins', sans-serif" },
     serif: { label: 'Noto Serif Bengali (elegant)', stack: "'Noto Serif Bengali', 'Noto Sans Bengali', serif" },
+    anton: { label: 'Anton (big bold poster)', stack: "'Anton', 'Poppins', 'Noto Sans Bengali', sans-serif" },
   };
   const FONT_LIST = Object.keys(FONTS).map((id) => ({ id, label: FONTS[id].label }));
   const WEIGHTS = [

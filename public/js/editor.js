@@ -25,7 +25,11 @@
     template: null,   // original copy from the server
     design: null,     // working copy
     selectedId: null,
+    activeTab: 'content',
+    layerQuery: '',
   };
+  let tabBodyEl = null;
+  const tabButtons = {};
 
   // ------------------------------------------------------------------ helpers
   function el(tag, props, ...kids) {
@@ -214,7 +218,14 @@
   function selectLayer(id, opts) {
     state.selectedId = id;
     renderPreview();
-    renderPanel();
+    if (opts && opts.fromCanvas) {
+      // A tap on the preview always opens the text/photo controls, even if the
+      // user was looking at the colours tab or a search filter.
+      state.layerQuery = '';
+      state.activeTab = 'content';
+    }
+    syncTabButtons();
+    renderTabBody();
     if (id && opts && opts.fromCanvas) {
       const open = panel.querySelector('.layer-item.open');
       if (open && open.scrollIntoView) open.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -358,7 +369,7 @@
 
       const origSize = Number((origLayer && origLayer.size) || layer.size || 40);
       body.appendChild(el('div', { class: 'field' },
-        el('label', { text: 'Font size (in design units)' }),
+        el('label', { text: 'Text size' }),
         rangeNumber({
           min: Math.max(4, Math.round(origSize * 0.35)),
           max: Math.round(origSize * 2.4),
@@ -449,8 +460,137 @@
     return body;
   }
 
+  function syncTabButtons() {
+    for (const key of Object.keys(tabButtons)) {
+      const btn = tabButtons[key];
+      const on = key === state.activeTab;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    }
+  }
+
+  function switchTab(tab) {
+    if (tab !== 'content' && tab !== 'colours') return;
+    state.activeTab = tab;
+    syncTabButtons();
+    renderTabBody();
+    if (panel.scrollHeight > panel.clientHeight && panel.scrollTop > 120) panel.scrollTop = 0;
+  }
+
+  function layerMatchesQuery(layer, q) {
+    if (!q) return true;
+    const hay = `${layer.label || ''} ${layer.text || ''} ${R.layerTypeName(layer)}`.toLowerCase();
+    return hay.includes(q);
+  }
+
+  function buildLayerItem(layer) {
+    const isOpen = layer.id === state.selectedId;
+    const item = el('div', { class: `layer-item${isOpen ? ' open' : ''}` });
+    const iconText = layer.type === 'text' ? 'T' : (layer.placeholder === 'logo' ? 'L' : 'P');
+    const head = el('button', {
+      class: 'layer-head', type: 'button', 'aria-expanded': String(isOpen),
+      on: { click: () => { if (state.selectedId === layer.id) selectLayer(null); else selectLayer(layer.id); } },
+    },
+      el('span', { class: `layer-icon${layer.type === 'image' ? ' img' : ''}`, text: iconText, 'aria-hidden': 'true' }),
+      el('span', { class: 'layer-name', text: layer.label || R.layerTypeName(layer) }),
+      el('span', { class: 'layer-kind', text: R.layerTypeName(layer) }),
+      el('span', { class: 'layer-chev', text: '›', 'aria-hidden': 'true' }),
+    );
+    item.appendChild(head);
+    if (isOpen) item.appendChild(buildLayerBody(layer));
+    return item;
+  }
+
+  function renderLayerList(list) {
+    const d = state.design;
+    if (!d) return;
+    const q = state.layerQuery.trim().toLowerCase();
+    const editable = d.layers.filter((l) => l.type === 'text' || l.type === 'image');
+    const shown = editable.filter((l) => layerMatchesQuery(l, q));
+    list.textContent = '';
+    if (!shown.length) {
+      const box = el('div', { class: 'layer-empty' });
+      box.appendChild(el('p', { text: q ? `No text or photo matches “${state.layerQuery.trim()}”.` : 'This template has no editable text or photos.' }));
+      if (q) {
+        box.appendChild(el('button', {
+          class: 'link-btn', type: 'button', text: 'Show all',
+          on: { click: () => { state.layerQuery = ''; renderTabBody(); } },
+        }));
+      }
+      list.appendChild(box);
+      return;
+    }
+    for (const layer of shown) list.appendChild(buildLayerItem(layer));
+  }
+
+  function buildContentTab() {
+    const d = state.design;
+    const frag = document.createDocumentFragment();
+    const editable = d.layers.filter((l) => l.type === 'text' || l.type === 'image');
+
+    // Short 3-step guide, shown until the user picks something to edit.
+    if (!state.selectedId && editable.length) {
+      frag.appendChild(el('ol', { class: 'how-steps', 'aria-label': 'How to use the editor' },
+        el('li', {}, el('b', { text: '1', 'aria-hidden': 'true' }), 'Tap text or photo'),
+        el('li', {}, el('b', { text: '2', 'aria-hidden': 'true' }), 'Change it here'),
+        el('li', {}, el('b', { text: '3', 'aria-hidden': 'true' }), 'Download PNG or PDF'),
+      ));
+    }
+
+    const list = el('div', { class: 'layer-list' });
+    if (editable.length > 7) {
+      const input = el('input', {
+        type: 'search', placeholder: 'Find a text or photo…', autocomplete: 'off',
+        'aria-label': 'Find a text or photo in this template',
+      });
+      input.value = state.layerQuery;
+      input.addEventListener('input', () => {
+        state.layerQuery = input.value;
+        renderLayerList(list);
+      });
+      frag.appendChild(el('div', { class: 'layer-search' }, input));
+    }
+
+    renderLayerList(list);
+    frag.appendChild(list);
+    frag.appendChild(el('p', { class: 'panel-note', text: `Downloads use the print size ${Math.round(Number(d.widthMm))} × ${Math.round(Number(d.heightMm))} mm.` }));
+    return frag;
+  }
+
+  function buildColoursTab() {
+    const d = state.design;
+    const frag = document.createDocumentFragment();
+    frag.appendChild(el('p', { class: 'panel-note tab-lead', text: 'Change a colour once and the whole design updates.' }));
+    const palKeys = Object.keys(d.palette || {});
+    if (!palKeys.length) {
+      frag.appendChild(el('p', { class: 'panel-note', text: 'This template has no theme colours.' }));
+      return frag;
+    }
+    const grid = el('div', { class: 'palette-grid' });
+    for (const key of palKeys) {
+      const input = el('input', { type: 'color', 'aria-label': (d.paletteLabels && d.paletteLabels[key]) || key, dataset: { token: key } });
+      input.value = toHex6(R.resolveColor(d.palette[key], d.palette));
+      input.addEventListener('input', () => {
+        d.palette[key] = input.value;
+        renderPreview();
+      });
+      grid.appendChild(el('label', { class: 'palette-item' }, input, el('span', { text: (d.paletteLabels && d.paletteLabels[key]) || key })));
+    }
+    frag.appendChild(grid);
+    frag.appendChild(el('p', { class: 'panel-note', text: 'Tip: use Reset at the top to get the original colours back.' }));
+    return frag;
+  }
+
+  function renderTabBody() {
+    if (!tabBodyEl || !state.design) return;
+    tabBodyEl.textContent = '';
+    tabBodyEl.appendChild(state.activeTab === 'colours' ? buildColoursTab() : buildContentTab());
+  }
+
   function renderPanel() {
     panel.textContent = '';
+    tabBodyEl = null;
+    for (const key of Object.keys(tabButtons)) delete tabButtons[key];
     const d = state.design;
     if (!d) return;
 
@@ -460,52 +600,23 @@
         el('p', { text: `${R.categoryName(state.categories, d.category)} · ${R.sizeLabel(d)}` }),
       ),
     ));
-    panel.appendChild(el('p', { class: 'panel-note', text: 'Tap a text or photo on the preview, or pick one below.' }));
+    panel.appendChild(el('p', { class: 'panel-note', text: 'Pick a text or photo on the preview, or choose it from the list.' }));
 
-    const palKeys = Object.keys(d.palette || {});
-    if (palKeys.length) {
-      const sec = el('section', { class: 'panel-sec' }, el('h3', { text: 'Theme colours' }));
-      const grid = el('div', { class: 'palette-grid' });
-      for (const key of palKeys) {
-        const input = el('input', { type: 'color', 'aria-label': (d.paletteLabels && d.paletteLabels[key]) || key, dataset: { token: key } });
-        input.value = toHex6(R.resolveColor(d.palette[key], d.palette));
-        input.addEventListener('input', () => {
-          d.palette[key] = input.value;
-          renderPreview();
-        });
-        grid.appendChild(el('label', { class: 'palette-item' }, input, el('span', { text: (d.paletteLabels && d.paletteLabels[key]) || key })));
-      }
-      sec.appendChild(grid);
-      sec.appendChild(el('p', { class: 'panel-note', text: 'Change a colour here to re-colour the whole design at once.' }));
-      panel.appendChild(sec);
-    }
+    const tabs = el('div', { class: 'panel-tabs', role: 'tablist', 'aria-label': 'Editor sections' });
+    const addTab = (key, label) => {
+      const b = el('button', { class: 'panel-tab', type: 'button', role: 'tab', text: label });
+      b.addEventListener('click', () => switchTab(key));
+      tabButtons[key] = b;
+      tabs.appendChild(b);
+    };
+    addTab('content', 'Text & photos');
+    addTab('colours', 'Colours');
+    panel.appendChild(tabs);
 
-    const sec2 = el('section', { class: 'panel-sec' }, el('h3', { text: 'Text, photos and logos' }));
-    const editable = d.layers.filter((l) => l.type === 'text' || l.type === 'image');
-    if (!editable.length) {
-      sec2.appendChild(el('p', { class: 'panel-note', text: 'This template has no editable text or photos.' }));
-    }
-    const list = el('div', { class: 'layer-list' });
-    for (const layer of editable) {
-      const isOpen = layer.id === state.selectedId;
-      const item = el('div', { class: `layer-item${isOpen ? ' open' : ''}` });
-      const iconText = layer.type === 'text' ? 'T' : (layer.placeholder === 'logo' ? 'L' : 'P');
-      const head = el('button', {
-        class: 'layer-head', type: 'button', 'aria-expanded': String(isOpen),
-        on: { click: () => { if (state.selectedId === layer.id) selectLayer(null); else selectLayer(layer.id); } },
-      },
-        el('span', { class: `layer-icon${layer.type === 'image' ? ' img' : ''}`, text: iconText, 'aria-hidden': 'true' }),
-        el('span', { class: 'layer-name', text: layer.label || R.layerTypeName(layer) }),
-        el('span', { class: 'layer-kind', text: R.layerTypeName(layer) }),
-        el('span', { class: 'layer-chev', text: '›', 'aria-hidden': 'true' }),
-      );
-      item.appendChild(head);
-      if (isOpen) item.appendChild(buildLayerBody(layer));
-      list.appendChild(item);
-    }
-    sec2.appendChild(list);
-    panel.appendChild(sec2);
-    panel.appendChild(el('p', { class: 'panel-note', text: `Downloads use the print size ${Math.round(Number(d.widthMm))} × ${Math.round(Number(d.heightMm))} mm.` }));
+    tabBodyEl = el('div', { class: 'panel-tab-body' });
+    panel.appendChild(tabBodyEl);
+    syncTabButtons();
+    renderTabBody();
   }
 
   // ------------------------------------------------------------------ actions
@@ -518,6 +629,7 @@
   resetBtn.addEventListener('click', () => {
     if (!state.template) return;
     state.design = structuredClone(state.template);
+    state.layerQuery = '';
     if (state.selectedId && !state.design.layers.some((l) => l.id === state.selectedId && !l.deco)) state.selectedId = null;
     renderPreview();
     renderPanel();

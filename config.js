@@ -44,9 +44,10 @@ export const CATEGORIES = [
   { id: 'x-banner', name: 'X Banner', hint: 'Standing roll-up banner, tall (80 × 200 cm)', widthMm: 800, heightMm: 2000 },
   { id: 'reception-banner', name: 'Reception Banner', hint: 'Wide backdrop for a reception stage', widthMm: 2440, heightMm: 1220 },
   { id: 'event-poster', name: 'Event Poster', hint: 'Generic event poster (A3 portrait)', widthMm: 297, heightMm: 420 },
+  { id: 'story', name: 'Story / Status', hint: 'Vertical 9:16 poster for Facebook or WhatsApp stories', widthMm: 270, heightMm: 480 },
 ];
 
-export const FONT_IDS = ['poppins', 'bengali', 'serif'];
+export const FONT_IDS = ['poppins', 'bengali', 'serif', 'anton'];
 export const LAYER_TYPES = ['rect', 'ellipse', 'text', 'image'];
 
 // Design units are pixels at 96 dpi. Print size is kept in millimetres.

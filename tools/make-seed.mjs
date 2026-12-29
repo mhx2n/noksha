@@ -1,6 +1,7 @@
 // Builds seed/templates.json from readable definitions.
 // Run: node tools/make-seed.mjs   (after editing sizes or layers)
 import fs from 'node:fs';
+import { buildCampusTemplates } from './campus-templates.mjs';
 
 const U = (mm) => Math.round((mm * 96) / 25.4);
 const now = '2026-01-01T00:00:00.000Z';
@@ -231,6 +232,11 @@ const templates = [];
 }
 
 // ---------------------------------------------------------------------------
+// Green campus-event templates (freshness, farewell, circuit poster, shield cover).
+// ---------------------------------------------------------------------------
+templates.push(...buildCampusTemplates());
+
+// ---------------------------------------------------------------------------
 // Sanity checks, then write.
 // ---------------------------------------------------------------------------
 let problems = 0;
@@ -254,6 +260,19 @@ for (const t of templates) {
       }
     }
   }
+  // Check every colour token used anywhere (shapes, images, background, text).
+  const usedTokens = new Set();
+  for (const l of t.layers) {
+    for (const v of [l.fill, l.stroke, l.color, l.box && l.box.fill]) {
+      if (typeof v === 'string' && v.startsWith('@')) usedTokens.add(v.slice(1));
+    }
+  }
+  for (const v of [t.background.color, t.background.from, t.background.to]) {
+    if (typeof v === 'string' && v.startsWith('@')) usedTokens.add(v.slice(1));
+  }
+  for (const tok of usedTokens) {
+    if (!(tok in t.palette)) { console.error(`Unknown colour token @${tok} in ${t.id}`); problems++; }
+  }
   for (const tok of Object.keys(t.palette)) {
     if (!t.paletteLabels[tok]) { console.error(`Missing palette label for ${t.id}/${tok}`); problems++; }
   }
@@ -262,6 +281,7 @@ if (problems) { console.error(`${problems} problem(s) found.`); process.exit(1);
 
 const nowIso = new Date().toISOString();
 const out = templates.map((t) => ({ ...t, createdAt: nowIso, updatedAt: nowIso }));
-fs.writeFileSync('seed/templates.json', JSON.stringify(out, null, 2));
+const seedPath = new URL('../seed/templates.json', import.meta.url);
+fs.writeFileSync(seedPath, JSON.stringify(out, null, 2));
 console.log(`Wrote seed/templates.json (${out.length} templates).`);
 for (const t of out) console.log(` - ${t.id}: ${t.name} [${t.category}] ${t.widthMm}x${t.heightMm}mm -> ${t.width}x${t.height} units, ${t.layers.length} layers`);
