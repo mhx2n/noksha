@@ -1,6 +1,7 @@
 // All site settings live in this one file.
 // The local server (server.js) reads them from .env / environment variables.
-// The Cloudflare Worker (worker.js) reads them from wrangler.jsonc "vars" and secrets.
+// The Cloudflare Pages worker (public/_worker.js) reads them from wrangler.jsonc
+// "vars" and from the Pages project's Variables and Secrets.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

@@ -1,6 +1,6 @@
 // Local server only: load settings from .env when the file exists.
 // Node 20.12+ has process.loadEnvFile built in, so no extra package is needed.
-// (On Cloudflare Workers the settings come from wrangler.jsonc and secrets instead.)
+// (On Cloudflare Pages the settings come from wrangler.jsonc and project secrets instead.)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

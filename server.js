@@ -1,6 +1,6 @@
 // Local Node.js server: serves the public site, the template API, and the hidden admin panel.
 // Start with: npm start
-// Data is saved in ./data on disk. (For Cloudflare Workers, see worker.js.)
+// Data is saved in ./data on disk. (For Cloudflare Pages, see public/_worker.js.)
 import './load-env.js';
 import fs from 'node:fs';
 import path from 'node:path';

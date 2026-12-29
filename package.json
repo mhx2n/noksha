@@ -8,8 +8,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "dev:worker": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "build:pages": "node tools/build-pages-assets.mjs",
+    "dev:pages": "node tools/build-pages-assets.mjs && wrangler pages dev",
+    "deploy": "node tools/build-pages-assets.mjs && wrangler pages deploy"
   },
   "engines": {
     "node": ">=20.12"

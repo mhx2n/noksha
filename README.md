@@ -33,7 +33,7 @@ To stop the server, press `Ctrl + C` in the terminal.
 
 > `npm run dev` starts the server and restarts it when you edit server files.
 >
-> `npm run dev:worker` runs the Cloudflare Worker version on your computer at <http://localhost:8787> (using `wrangler`). It needs no Cloudflare account. Its data is kept in a local test copy, not in `data/`.
+> `npm run dev:pages` runs the Cloudflare Pages version on your computer at <http://localhost:8787> (using `wrangler`). It needs no Cloudflare account. Its data is kept in a local test copy, not in `data/`. Restart it after code changes.
 
 ---
 
@@ -112,7 +112,7 @@ data/
 - Everything in `data/` is plain files. **Back up this folder** to keep your templates.
 - On first start, `data/templates.json` is created from `seed/templates.json` (the 6 starter templates).
 - To go back to the starter templates, stop the server, delete `data/templates.json` (and `data/uploads/` if you want), and start the server again.
-- On **Cloudflare Workers**, this `data/` folder is not used. Templates are kept in the KV namespace under `templates.json`, and uploads under `uploads/...`.
+- On **Cloudflare Pages**, this `data/` folder is not used. Templates are kept in the KV namespace under `templates.json`, and uploads under `uploads/...`.
 - User edits in the editor are **not** sent to the server. A user's uploaded photo stays in their browser and goes straight into their download.
 
 ---
@@ -128,22 +128,20 @@ data/
 
 ## 6. Put it online
 
-Noksha is a normal Node.js server, so it runs on any host that can run Node: Render, Railway, Fly.io, a VPS, or cPanel with Node support.
+You can put Noksha online in two ways:
 
-**Important:** the site needs a **persistent disk** for the `data/` folder (templates and uploaded images). Without one, changes made in the admin panel are lost when the server restarts or redeploys. Do not use a serverless/static-only host.
+- **Cloudflare Pages** (free plan, gives you a `https://<name>.pages.dev` address, no server to look after). Templates are saved in Cloudflare KV.
+- **A Node.js host with a persistent disk** (Render, Railway, Fly.io, a VPS, cPanel with Node support). Templates are saved in `data/` on the disk.
 
-### Option 1: Cloudflare Workers (free plan, no server to look after)
+### Option 1: Cloudflare Pages (free plan, `.pages.dev` address)
 
-Cloudflare Workers have **no disk**, so this project has a Worker version (`worker.js`) for it. In that version, templates and uploaded images are saved in **Cloudflare KV** (a small key-value store), and `public/` is served as static files. The site, editor, admin panel and downloads work the same way.
+Cloudflare Pages has **no disk**, so this project includes a Pages worker (`public/_worker.js`). It handles the API, admin panel, uploads and export fonts. `public/` is served as static files. Templates and uploaded images are saved in **Cloudflare KV** (a small key-value store). The site, editor, admin panel and downloads work the same way. You get a free address like `https://noksha.pages.dev`.
 
-You need a free Cloudflare account. In the project folder, run:
+#### A. Deploy from the Cloudflare dashboard (no terminal needed)
 
-```bash
-npx wrangler login                       # opens the browser once; approve it
-npx wrangler kv namespace create NOKSHA_KV
-```
-
-The second command prints an `id`. Copy it into **`wrangler.jsonc`**, replacing the 32 zeros:
+1. Push this project to GitHub (see "Upload updates to GitHub" below).
+2. In the Cloudflare dashboard open **Workers & Pages → KV** and press **Create a namespace**. Name it `noksha`, open it, and copy its **ID**.
+3. Paste that ID into **`wrangler.jsonc`**, replacing the 32 zeros, then push again:
 
 ```jsonc
 "kv_namespaces": [
@@ -151,30 +149,58 @@ The second command prints an `id`. Copy it into **`wrangler.jsonc`**, replacing 
 ]
 ```
 
-Next, set your admin password and a session key as **secrets** (they are not written into any file):
+4. In **Workers & Pages → Create → Pages → Connect to Git**, pick your repository (`mhx2n/noksha`) and the `main` branch.
+5. Build settings:
+   - Framework preset: **None**
+   - Build command: `node tools/build-pages-assets.mjs`
+   - Build output directory: `public`
+6. Press **Save and Deploy**. The first build takes about a minute.
+7. Open the new Pages project → **Settings → Variables and Secrets** and add (for Production, and Preview if you use it):
+   - `ADMIN_PASSWORD` = your strong password (type: Secret)
+   - `SESSION_SECRET` = any long random text (type: Secret)
+   - `ADMIN_PATH` = your secret admin path, for example `/my-hidden-panel` (optional; the default `/admineditarea` is already set in `wrangler.jsonc`)
+8. Open **Settings → Bindings** and check there is a **KV namespace** binding named `NOKSHA_KV` that points to your namespace. Add it for Preview as well if you use preview deployments.
+9. Open **Deployments → Retry deployment** (or push any small change) so the new variables and binding take effect.
+10. Your site is at `https://<project-name>.pages.dev`. The admin panel is at that address plus `/admineditarea` (or your `ADMIN_PATH`).
+
+`noksha.pages.dev` is a global name. If it is already taken, use another name (for example `noksha-design`) for the Pages project and set `"name"` in `wrangler.jsonc` to the same name.
+
+#### B. Deploy from the terminal (Wrangler)
+
+In the project folder:
 
 ```bash
-npx wrangler secret put ADMIN_PASSWORD     # type your strong password when asked
-npx wrangler secret put SESSION_SECRET     # type any long random text when asked
+npx wrangler login
+npx wrangler kv namespace create NOKSHA_KV
+npx wrangler pages project create noksha --production-branch main
 ```
 
-If Wrangler asks *"create a new Worker with that name?"*, answer **y**. Then deploy:
+Copy the `id` printed by the second command into **`wrangler.jsonc`**, replacing the 32 zeros. Then set the secrets (they are not written into any file):
+
+```bash
+npx wrangler pages secret put ADMIN_PASSWORD --project-name noksha
+npx wrangler pages secret put SESSION_SECRET --project-name noksha
+```
+
+Then deploy:
 
 ```bash
 npm run deploy
 ```
 
-Wrangler prints your site address, for example `https://noksha.your-name.workers.dev`. The admin panel is at that address plus `/admineditarea` (or the value of `ADMIN_PATH` you set in `wrangler.jsonc`).
+Wrangler prints your site address, for example `https://noksha.pages.dev`.
 
-- To change the admin path on Cloudflare, edit `"ADMIN_PATH"` in **`wrangler.jsonc`** and run `npm run deploy` again.
-- After any code change: `tools/push-github.sh "what changed"` (or `git push`), then `npm run deploy` in your own copy.
-- The free plan allows 100,000 Worker requests per day. KV allows 100,000 reads and 1,000 writes per day and 1 GB of storage, which is plenty for a template site.
+- To change the admin path on Cloudflare, edit `"ADMIN_PATH"` in **`wrangler.jsonc`** (or the Pages project's Variables and Secrets) and deploy again.
+- After any code change: `tools/push-github.sh "what changed"` (or `git push`). With the dashboard setup, the push deploys the site by itself. With the terminal setup, also run `npm run deploy`.
+- The free plan allows 100,000 Pages Function requests per day. KV allows 100,000 reads and 1,000 writes per day and 1 GB of storage, which is plenty for a template site.
 - KV copies data to edge locations over time. After an admin save, the change is usually visible at once to the admin, and may take up to about one minute to show for visitors in other countries.
 - The `data/` folder is not used on Cloudflare. To back up templates there, open the KV namespace in the Cloudflare dashboard (Workers & Pages → KV) and copy the value of `templates.json`.
-- To use your own domain (for example `noksha.yourdomain.com`), add it in Cloudflare dashboard → Workers & Pages → `noksha` → Settings → Domains & Routes.
-- You can also connect the GitHub repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) so every push deploys automatically. It uses the same `wrangler.jsonc`, KV binding and secrets (add the secrets in the Worker's Settings → Variables and Secrets).
+- To use your own domain, add it in the Cloudflare dashboard → Workers & Pages → your Pages project → Custom domains.
+- `npm run dev:pages` runs the Pages version on your computer (no Cloudflare account needed) at <http://localhost:8787>. Put `ADMIN_PASSWORD=...` and `SESSION_SECRET=...` in a `.dev.vars` file to test with your own password.
 
 ### Option 2: Render.com (free to start, has disks)
+
+Noksha also runs as a normal Node.js server on any Node host that gives it a **persistent disk** for the `data/` folder (templates and uploaded images). Without a disk, admin changes are lost when the server restarts or redeploys.
 
 1. Push this project to a GitHub repository (or upload it to Render).
 2. In Render, choose **New → Web Service** and pick the repository.
@@ -220,12 +246,15 @@ The script saves all changes as one commit and pushes it to the `main` branch of
 | File / folder | What it does |
 | --- | --- |
 | `server.js` | Local Node.js start file (`npm start`): serves `public/`, starts the app, saves data in `data/` |
-| `worker.js` | Cloudflare Workers start file (`npm run deploy`): same app, data in KV, static files from `public/` |
-| `app.js` | The Express app: public API, admin API, login, uploads, validation, 404 handling |
+| `app.js` | The Express app for the local server: public API, admin API, login, uploads, 404 handling |
+| `public/_worker.js` | Cloudflare Pages worker (`npm run deploy`): same pages, API and admin panel on `.pages.dev`, data in KV |
+| `core.js` | Rules shared by both versions: template validation, admin login security, upload checks |
 | `config.js` | All settings in one place: admin path, password, port, data folder, categories |
-| `store.js` | Saves templates and uploads: on disk locally (`data/`), or in Cloudflare KV on Workers |
-| `wrangler.jsonc` | Cloudflare settings: KV binding, static files, admin path, build step |
-| `tools/build-worker-assets.mjs` | Packs the admin panel files for the Worker (runs automatically before dev/deploy) |
+| `store.js` | Local disk storage for templates and uploads (`data/`) |
+| `kv-store.js` | Cloudflare KV storage for templates and uploads (used on Pages) |
+| `wrangler.jsonc` | Cloudflare Pages settings: static folder, KV binding, admin path |
+| `tools/build-pages-assets.mjs` | Packs admin files, site pages and fonts CSS for the Pages worker (build command for Pages) |
+| `public/404.html` | Small 404 page so Cloudflare Pages does not answer unknown addresses with the home page |
 | `admin/` | Admin panel page, styles and logic (only served under `ADMIN_PATH`) |
 | `public/index.html`, `public/js/gallery.js` | Gallery page, grouped by template type, with search and filters |
 | `public/editor.html`, `public/js/editor.js` | Template editor: live preview, click + drag, resize, text/colour/photo controls |
@@ -249,7 +278,9 @@ API routes (all JSON):
 
 ## 8. Common questions
 
-**The page loads but the template preview is empty.** Open the browser console and check for errors. Make sure you ran `npm install` and started the server with `npm start`.
+**The page loads but the template preview is empty.** Open the browser console and check for errors. Make sure you ran `npm install` and started the server with `npm start` (or `npm run dev:pages` for the Cloudflare version).
+
+**On Cloudflare Pages the site works but admin changes do not save.** Check the Pages project → Settings → Bindings has a KV namespace binding named `NOKSHA_KV`, then retry the deployment.
 
 **"Port 3000 is already in use".** Another program is using the port. Set `PORT=3001` in `.env` and open `http://localhost:3001`.
 

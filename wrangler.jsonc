@@ -1,33 +1,25 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "noksha",
-  "main": "worker.js",
   "compatibility_date": "2026-12-29",
+  "compatibility_flags": ["nodejs_compat"],
 
-  // Packs the admin panel files and fonts CSS into generated/worker-assets.json.
-  // Wrangler runs this command before every "wrangler dev" and "wrangler deploy".
-  "build": {
-    "command": "node tools/build-worker-assets.mjs"
-  },
+  // public/ is uploaded as the static files of the Cloudflare Pages site.
+  // public/_worker.js (Pages Advanced Mode) handles the API, admin panel, uploads and fonts.
+  "pages_build_output_dir": "./public",
 
-  // public/ is served as static files. The Worker runs first for every request,
-  // so the admin panel and API are never served from the static folder.
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "html_handling": "none"
-  },
-
-  // Templates and uploaded images are kept here (Workers have no disk).
-  // Replace the id with the one printed by:  npx wrangler kv namespace create NOKSHA_KV
+  // Templates and uploaded images are kept here (Cloudflare Pages has no disk).
+  // Replace the id with the one printed by:
+  //   npx wrangler kv namespace create NOKSHA_KV
+  // (or copy the ID of your KV namespace from the Cloudflare dashboard).
   "kv_namespaces": [
     { "binding": "NOKSHA_KV", "id": "00000000000000000000000000000000" }
   ],
 
   // Public settings. Secrets are set once with:
-  //   npx wrangler secret put ADMIN_PASSWORD
-  //   npx wrangler secret put SESSION_SECRET
+  //   npx wrangler pages secret put ADMIN_PASSWORD --project-name noksha
+  //   npx wrangler pages secret put SESSION_SECRET --project-name noksha
+  // or in the Pages dashboard: Settings -> Variables and Secrets.
   "vars": {
     "ADMIN_PATH": "/admineditarea"
   }
