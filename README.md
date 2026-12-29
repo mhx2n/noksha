@@ -32,6 +32,8 @@ Then open:
 To stop the server, press `Ctrl + C` in the terminal.
 
 > `npm run dev` starts the server and restarts it when you edit server files.
+>
+> `npm run dev:worker` runs the Cloudflare Worker version on your computer at <http://localhost:8787> (using `wrangler`). It needs no Cloudflare account. Its data is kept in a local test copy, not in `data/`.
 
 ---
 
@@ -110,6 +112,7 @@ data/
 - Everything in `data/` is plain files. **Back up this folder** to keep your templates.
 - On first start, `data/templates.json` is created from `seed/templates.json` (the 6 starter templates).
 - To go back to the starter templates, stop the server, delete `data/templates.json` (and `data/uploads/` if you want), and start the server again.
+- On **Cloudflare Workers**, this `data/` folder is not used. Templates are kept in the KV namespace under `templates.json`, and uploads under `uploads/...`.
 - User edits in the editor are **not** sent to the server. A user's uploaded photo stays in their browser and goes straight into their download.
 
 ---
@@ -129,7 +132,49 @@ Noksha is a normal Node.js server, so it runs on any host that can run Node: Ren
 
 **Important:** the site needs a **persistent disk** for the `data/` folder (templates and uploaded images). Without one, changes made in the admin panel are lost when the server restarts or redeploys. Do not use a serverless/static-only host.
 
-### Example: Render.com (free to start, has disks)
+### Option 1: Cloudflare Workers (free plan, no server to look after)
+
+Cloudflare Workers have **no disk**, so this project has a Worker version (`worker.js`) for it. In that version, templates and uploaded images are saved in **Cloudflare KV** (a small key-value store), and `public/` is served as static files. The site, editor, admin panel and downloads work the same way.
+
+You need a free Cloudflare account. In the project folder, run:
+
+```bash
+npx wrangler login                       # opens the browser once; approve it
+npx wrangler kv namespace create NOKSHA_KV
+```
+
+The second command prints an `id`. Copy it into **`wrangler.jsonc`**, replacing the 32 zeros:
+
+```jsonc
+"kv_namespaces": [
+  { "binding": "NOKSHA_KV", "id": "paste-the-id-here" }
+]
+```
+
+Next, set your admin password and a session key as **secrets** (they are not written into any file):
+
+```bash
+npx wrangler secret put ADMIN_PASSWORD     # type your strong password when asked
+npx wrangler secret put SESSION_SECRET     # type any long random text when asked
+```
+
+If Wrangler asks *"create a new Worker with that name?"*, answer **y**. Then deploy:
+
+```bash
+npm run deploy
+```
+
+Wrangler prints your site address, for example `https://noksha.your-name.workers.dev`. The admin panel is at that address plus `/admineditarea` (or the value of `ADMIN_PATH` you set in `wrangler.jsonc`).
+
+- To change the admin path on Cloudflare, edit `"ADMIN_PATH"` in **`wrangler.jsonc`** and run `npm run deploy` again.
+- After any code change: `tools/push-github.sh "what changed"` (or `git push`), then `npm run deploy` in your own copy.
+- The free plan allows 100,000 Worker requests per day. KV allows 100,000 reads and 1,000 writes per day and 1 GB of storage, which is plenty for a template site.
+- KV copies data to edge locations over time. After an admin save, the change is usually visible at once to the admin, and may take up to about one minute to show for visitors in other countries.
+- The `data/` folder is not used on Cloudflare. To back up templates there, open the KV namespace in the Cloudflare dashboard (Workers & Pages → KV) and copy the value of `templates.json`.
+- To use your own domain (for example `noksha.yourdomain.com`), add it in Cloudflare dashboard → Workers & Pages → `noksha` → Settings → Domains & Routes.
+- You can also connect the GitHub repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) so every push deploys automatically. It uses the same `wrangler.jsonc`, KV binding and secrets (add the secrets in the Worker's Settings → Variables and Secrets).
+
+### Option 2: Render.com (free to start, has disks)
 
 1. Push this project to a GitHub repository (or upload it to Render).
 2. In Render, choose **New → Web Service** and pick the repository.
@@ -174,9 +219,13 @@ The script saves all changes as one commit and pushes it to the `main` branch of
 
 | File / folder | What it does |
 | --- | --- |
-| `server.js` | The web server: public pages, public API, admin API, login, uploads, validation |
+| `server.js` | Local Node.js start file (`npm start`): serves `public/`, starts the app, saves data in `data/` |
+| `worker.js` | Cloudflare Workers start file (`npm run deploy`): same app, data in KV, static files from `public/` |
+| `app.js` | The Express app: public API, admin API, login, uploads, validation, 404 handling |
 | `config.js` | All settings in one place: admin path, password, port, data folder, categories |
-| `store.js` | Reads and writes `data/templates.json` safely |
+| `store.js` | Saves templates and uploads: on disk locally (`data/`), or in Cloudflare KV on Workers |
+| `wrangler.jsonc` | Cloudflare settings: KV binding, static files, admin path, build step |
+| `tools/build-worker-assets.mjs` | Packs the admin panel files for the Worker (runs automatically before dev/deploy) |
 | `admin/` | Admin panel page, styles and logic (only served under `ADMIN_PATH`) |
 | `public/index.html`, `public/js/gallery.js` | Gallery page, grouped by template type, with search and filters |
 | `public/editor.html`, `public/js/editor.js` | Template editor: live preview, click + drag, resize, text/colour/photo controls |

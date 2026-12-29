@@ -7,7 +7,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "engines": {
     "node": ">=20.12"
@@ -16,5 +18,8 @@
     "express": "^5.3.0",
     "jspdf": "^4.2.1",
     "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

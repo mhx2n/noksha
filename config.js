@@ -1,20 +1,8 @@
 // All site settings live in this one file.
-// Change them with environment variables or a .env file (see .env.example).
-import fs from 'node:fs';
+// The local server (server.js) reads them from .env / environment variables.
+// The Cloudflare Worker (worker.js) reads them from wrangler.jsonc "vars" and secrets.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-export const ROOT = path.dirname(fileURLToPath(import.meta.url));
-
-// Load .env when it exists. Node 20.12+ has this built in, so no extra package is needed.
-const envFile = path.join(ROOT, '.env');
-if (fs.existsSync(envFile)) {
-  try {
-    process.loadEnvFile(envFile);
-  } catch (err) {
-    console.warn('[config] Could not read .env:', err.message);
-  }
-}
 
 export const SITE_NAME = 'Noksha';
 export const SITE_TAGLINE = 'Pick a template. Make it yours. Download it ready to print.';
@@ -23,9 +11,11 @@ export const SITE_TAGLINE = 'Pick a template. Make it yours. Download it ready t
 // Admin panel path (the "secret word" in the URL)
 // ---------------------------------------------------------------------------
 const RESERVED_PREFIXES = ['/api', '/uploads', '/css', '/js', '/fonts', '/vendor', '/assets', '/design'];
+const DEFAULT_ADMIN_PATH = '/admineditarea';
+const DEFAULT_ADMIN_PASSWORD = 'noksha-admin';
 
 function normalizeAdminPath(raw) {
-  let p = String(raw || '').trim() || '/admineditarea';
+  let p = String(raw || '').trim() || DEFAULT_ADMIN_PATH;
   if (!p.startsWith('/')) p = '/' + p;
   p = p.replace(/\/+$/, '');
   if (p === '') throw new Error('ADMIN_PATH cannot be the site root.');
@@ -40,20 +30,7 @@ function normalizeAdminPath(raw) {
   return p;
 }
 
-export const ADMIN_PATH = normalizeAdminPath(process.env.ADMIN_PATH);
-export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'noksha-admin';
-export const USING_DEFAULT_PASSWORD = !process.env.ADMIN_PASSWORD;
-export const SESSION_SECRET = process.env.SESSION_SECRET || '';
 export const SESSION_HOURS = 12;
-
-export const PORT = Number(process.env.PORT) || 3000;
-export const DATA_DIR = path.resolve(ROOT, process.env.DATA_DIR || 'data');
-export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
-export const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
-export const SEED_FILE = path.join(ROOT, 'seed', 'templates.json');
-export const PUBLIC_DIR = path.join(ROOT, 'public');
-export const ADMIN_DIR = path.join(ROOT, 'admin');
-export const FONTS_DIR = path.join(PUBLIC_DIR, 'fonts');
 
 // ---------------------------------------------------------------------------
 // Template groups shown in the gallery. Admin picks one of these per template.
@@ -77,4 +54,36 @@ export function mmToUnits(mm) {
 }
 export function unitsToMm(units) {
   return Math.round(((Number(units) * 25.4) / 96) * 10) / 10;
+}
+
+function projectRoot() {
+  try {
+    return path.dirname(fileURLToPath(import.meta.url));
+  } catch {
+    return process.cwd ? process.cwd() : '.';
+  }
+}
+
+// Reads the settings from an environment object (process.env, or the Worker's env).
+export function readConfig(env = process.env) {
+  const root = projectRoot();
+  const dataDir = path.resolve(root, env.DATA_DIR || 'data');
+  const publicDir = path.join(root, 'public');
+  const adminDir = path.join(root, 'admin');
+  return {
+    root,
+    publicDir,
+    adminDir,
+    fontsDir: path.join(publicDir, 'fonts'),
+    dataDir,
+    uploadDir: path.join(dataDir, 'uploads'),
+    templatesFile: path.join(dataDir, 'templates.json'),
+    seedFile: path.join(root, 'seed', 'templates.json'),
+    adminPath: normalizeAdminPath(env.ADMIN_PATH),
+    adminPassword: env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
+    usingDefaultPassword: !env.ADMIN_PASSWORD,
+    sessionSecret: env.SESSION_SECRET || '',
+    sessionHours: SESSION_HOURS,
+    port: Number(env.PORT) || 3000,
+  };
 }
