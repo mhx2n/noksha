@@ -145,6 +145,22 @@ Noksha is a normal Node.js server, so it runs on any host that can run Node: Ren
 5. Add a **Disk** (Render calls it a "Persistent Disk"): mount path `/var/data`, size 1 GB or more.
 6. Deploy. Render gives you an HTTPS address. The site is at that address, and the admin panel is at `https://your-site.onrender.com/my-hidden-panel`.
 
+### Upload updates to GitHub
+
+Whenever files in this folder change (by you or by an AI helper), push the update with one command:
+
+```bash
+tools/push-github.sh                     # default message: "Update site files"
+tools/push-github.sh "New poster"        # your own message
+```
+
+The script saves all changes as one commit and pushes it to the `main` branch of your GitHub repo.
+
+- The first time, it asks for your repo address (`https://github.com/USERNAME/REPO.git`) and a **GitHub token**. Create the repo on GitHub as an **empty** repo (do not add a README or .gitignore).
+- To make a token: GitHub → **Settings** → **Developer settings** → **Personal access tokens (classic)** → **Generate new token (classic)** → tick **repo** → copy it.
+- The script never saves the token. After the first push, a plain `git push` also works.
+- `.gitignore` keeps `node_modules/`, `.env` and `data/` out of GitHub. So admin edits (templates, uploads) in `data/` stay on the server only. To keep those too, back up the `data/` folder separately.
+
 ### Notes for any host
 
 - The server listens on `0.0.0.0` and uses the `PORT` variable your host gives it.
@@ -172,6 +188,7 @@ Noksha is a normal Node.js server, so it runs on any host that can run Node: Ren
 | `seed/templates.json` | The 6 starter templates |
 | `tools/make-seed.mjs` | Rebuilds `seed/templates.json` from readable definitions |
 | `tools/fetch-fonts.mjs` | Rebuilds `public/fonts/` from Google Fonts |
+| `tools/push-github.sh` | Saves changes as a commit and pushes them to GitHub |
 | `data/` | Your live data: `templates.json` and `uploads/` (created on first start) |
 
 API routes (all JSON):
