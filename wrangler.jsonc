@@ -13,7 +13,7 @@
   //   npx wrangler kv namespace create NOKSHA_KV
   // (or copy the ID of your KV namespace from the Cloudflare dashboard).
   "kv_namespaces": [
-    { "binding": "NOKSHA_KV", "id": "00000000000000000000000000000000" }
+    { "binding": "NOKSHA_KV", "id": "2dbc860d1ccd416d91aef631c2d48c13" }
   ],
 
   // Public settings. Secrets are set once with:
